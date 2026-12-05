@@ -40,7 +40,7 @@ namespace EshopAPI.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> CreateProduct(CreateProductDto productDto)
+        public async Task<IActionResult> CreateProduct(ProductRequestDto productDto)
         {
             var product = new Product
             {
@@ -59,7 +59,7 @@ namespace EshopAPI.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateProduct(int id, UpdateProductDto productDto)
+        public async Task<IActionResult> UpdateProduct(int id, ProductRequestDto productDto)
         {
             var productToEdit = await _context.Products.FindAsync(id);
 
