@@ -29,12 +29,12 @@ dotnet restore
 Store your database URL in user secrets:
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "postgresql://USER:PASSWORD@HOST:5432/DATABASE"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=HOST;Port=5432;Database=DATABASE;Username=USER;Password=PASSWORD;SSL Mode=Require"
 ```
 
-Replace the placeholders with your own connection details. If your username or password contains special characters, URL-encode them. The application expects a PostgreSQL URL, rather than a connection string starting with `Host=`.
+Replace the placeholders with your own connection details. The application expects an Npgsql connection string starting with `Host=`. Use the actual username and password without URL encoding. Values containing semicolons must be quoted according to Npgsql connection string rules.
 
-For deployment, use an environment variable named `ConnectionStrings__DefaultConnection`. Keep real credentials out of the repository.
+For deployment, use an environment variable named `ConnectionStrings__DefaultConnection` with the same connection string format. Replace any existing `postgresql://` URL with the Npgsql format before deploying this version. Keep real credentials out of the repository.
 
 Install the EF Core command-line tool if you do not already have a compatible version:
 
@@ -119,7 +119,7 @@ The latest local run passed 86 checks against PostgreSQL, including the error re
 Use a separate, empty PostgreSQL database for these tests. In a separate terminal, set its URL, apply the migrations and start the API:
 
 ```bash
-export ConnectionStrings__DefaultConnection='postgresql://USER:PASSWORD@HOST:5432/eshop_api_test'
+export ConnectionStrings__DefaultConnection='Host=HOST;Port=5432;Database=eshop_api_test;Username=USER;Password=PASSWORD;SSL Mode=Require'
 dotnet ef database update -- --environment Development
 dotnet run --launch-profile http
 ```
@@ -135,7 +135,7 @@ The script checks product and order endpoints, validation errors, missing record
 To check the error responses when the database is unavailable, start another API instance with an unreachable local database address:
 
 ```bash
-ConnectionStrings__DefaultConnection='postgresql://test:test@127.0.0.1:1/eshop_api_test' \
+ConnectionStrings__DefaultConnection='Host=127.0.0.1;Port=1;Database=eshop_api_test;Username=test;Password=test;SSL Mode=Require' \
   dotnet run --no-launch-profile -- --urls http://localhost:5053
 ```
 
