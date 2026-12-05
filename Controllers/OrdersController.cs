@@ -54,8 +54,6 @@ namespace EshopAPI.Controllers
                 ShippingAddress = orderDto.ShippingAddress
             };
 
-            var totalAmount = 0m;
-
             foreach (var orderItem in orderDto.Items)
             {
                 var product = await _context.Products.FindAsync(orderItem.ProductId);
@@ -66,26 +64,22 @@ namespace EshopAPI.Controllers
                     return BadRequest($"Not enough stock for {product.Title}.");
                 }
 
-                var orderItemEntity = new OrderItem
+                order.OrderItems.Add(new OrderItem
                 {
                     ProductId = product.Id,
                     Quantity = orderItem.Quantity,
                     UnitPrice = product.Price
-                };
+                });
 
-                order.OrderItems.Add(orderItemEntity);
-                totalAmount += orderItemEntity.Quantity * orderItemEntity.UnitPrice;
-                product.Stock -= orderItemEntity.Quantity;
+                product.Stock -= orderItem.Quantity;
             }
 
-            order.TotalAmount = totalAmount;
+            order.TotalAmount = order.OrderItems.Sum(item => item.Quantity * item.UnitPrice);
 
             _context.Orders.Add(order);
             await _context.SaveChangesAsync();
 
-            var orderResponse = order.ToResponseDto();
-
-            return CreatedAtAction(nameof(GetOrderById), new { id = order.Id }, orderResponse);
+            return CreatedAtAction(nameof(GetOrderById), new { id = order.Id }, order.ToResponseDto());
         }
 
         [HttpDelete("{id}")]
