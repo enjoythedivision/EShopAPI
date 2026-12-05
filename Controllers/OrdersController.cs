@@ -1,6 +1,7 @@
 using EshopAPI.Data;
 using EshopAPI.DTOs;
 using EshopAPI.Models;
+using EshopAPI.Mappers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,21 +25,7 @@ namespace EshopAPI.Controllers
                 .Include(o => o.OrderItems)
                 .ToListAsync();
 
-            var ordersResponse = orders.Select(order => new OrderResponseDto
-            {
-                Id = order.Id,
-                CustomerName = order.CustomerName,
-                Email = order.Email,
-                ShippingAddress = order.ShippingAddress,
-                OrderDate = order.OrderDate,
-                TotalAmount = order.TotalAmount,
-                Items = order.OrderItems.Select(oi => new OrderItemResponseDto
-                {
-                    ProductId = oi.ProductId,
-                    Quantity = oi.Quantity,
-                    UnitPrice = oi.UnitPrice
-                }).ToList()
-            }).ToList();
+            var ordersResponse = orders.Select(order => order.ToResponseDto()).ToList();
 
             return Ok(ordersResponse);
         }
@@ -52,21 +39,7 @@ namespace EshopAPI.Controllers
 
             if (order is null) return NotFound("Order not found.");
 
-            var orderResponse = new OrderResponseDto
-            {
-                Id = order.Id,
-                CustomerName = order.CustomerName,
-                Email = order.Email,
-                ShippingAddress = order.ShippingAddress,
-                OrderDate = order.OrderDate,
-                TotalAmount = order.TotalAmount,
-                Items = order.OrderItems.Select(oi => new OrderItemResponseDto
-                {
-                    ProductId = oi.ProductId,
-                    Quantity = oi.Quantity,
-                    UnitPrice = oi.UnitPrice
-                }).ToList()
-            };
+            var orderResponse = order.ToResponseDto();
 
             return Ok(orderResponse);
         }
@@ -110,21 +83,7 @@ namespace EshopAPI.Controllers
             _context.Orders.Add(order);
             await _context.SaveChangesAsync();
 
-            var orderResponse = new OrderResponseDto
-            {
-                Id = order.Id,
-                CustomerName = order.CustomerName,
-                Email = order.Email,
-                ShippingAddress = order.ShippingAddress,
-                OrderDate = order.OrderDate,
-                TotalAmount = order.TotalAmount,
-                Items = order.OrderItems.Select(oi => new OrderItemResponseDto
-                {
-                    ProductId = oi.ProductId,
-                    Quantity = oi.Quantity,
-                    UnitPrice = oi.UnitPrice
-                }).ToList()
-            };
+            var orderResponse = order.ToResponseDto();
 
             return CreatedAtAction(nameof(GetOrderById), new { id = order.Id }, orderResponse);
         }
