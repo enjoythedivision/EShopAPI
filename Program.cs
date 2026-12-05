@@ -1,4 +1,5 @@
 using EshopAPI.Data;
+using EshopAPI.Filters;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Scalar.AspNetCore;
@@ -7,7 +8,6 @@ using System.Text.Json.Serialization;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
-
 
 var databaseUrl = builder.Configuration
     .GetConnectionString("DefaultConnection")
@@ -29,7 +29,7 @@ var connectionString = new NpgsqlConnectionStringBuilder
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
-builder.Services.AddControllers()
+builder.Services.AddControllers(options => options.Filters.Add<ApiExceptionFilter>())
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddCors(options =>

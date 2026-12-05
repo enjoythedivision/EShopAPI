@@ -1,4 +1,3 @@
 <Solution>
   <Project Path="EshopAPI.csproj" />
-  <Project Path="EShopAPI.Tests/EShopAPI.Tests.csproj" />
 </Solution>

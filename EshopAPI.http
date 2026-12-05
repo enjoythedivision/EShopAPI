@@ -1,6 +1,73 @@
 @EshopAPI_HostAddress = http://localhost:5052
+@productId = 1
+@orderId = 1
 
-GET {{EshopAPI_HostAddress}}/weatherforecast/
+GET {{EshopAPI_HostAddress}}/api/products
 Accept: application/json
 
 ###
+
+GET {{EshopAPI_HostAddress}}/api/products/{{productId}}
+Accept: application/json
+
+###
+
+GET {{EshopAPI_HostAddress}}/api/products/category/Jazz
+Accept: application/json
+
+###
+
+POST {{EshopAPI_HostAddress}}/api/products
+Content-Type: application/json
+
+{
+  "title": "Kind of Blue",
+  "artist": "Miles Davis",
+  "description": "A jazz album released in 1959.",
+  "price": 24.90,
+  "stock": 10,
+  "imageUrl": "https://example.com/kind-of-blue.jpg",
+  "productCategory": "Jazz"
+}
+
+###
+
+PUT {{EshopAPI_HostAddress}}/api/products/{{productId}}
+Content-Type: application/json
+
+{
+  "title": "Kind of Blue",
+  "artist": "Miles Davis",
+  "description": "A jazz album released in 1959.",
+  "price": 25.90,
+  "stock": 10,
+  "imageUrl": "https://example.com/kind-of-blue.jpg",
+  "productCategory": "Jazz"
+}
+
+###
+
+GET {{EshopAPI_HostAddress}}/api/orders
+Accept: application/json
+
+###
+
+GET {{EshopAPI_HostAddress}}/api/orders/{{orderId}}
+Accept: application/json
+
+###
+
+POST {{EshopAPI_HostAddress}}/api/orders
+Content-Type: application/json
+
+{
+  "customerName": "Alex Smith",
+  "email": "alex@example.com",
+  "shippingAddress": "12 Example Street, Athens",
+  "items": [
+    {
+      "productId": {{productId}},
+      "quantity": 2
+    }
+  ]
+}

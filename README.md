@@ -108,42 +108,11 @@ A missing product or order returns `404` with a short message such as `Product n
 
 DTO validation also returns `400`, with a JSON body containing an `errors` object. These checks cover required fields, email and image URL formats, product field lengths, price limits, non-negative stock and positive order quantities. An order must contain at least one item.
 
-Unexpected exceptions are logged in each controller action and return `500` with a simple English message. Exception details stay in the application logs. In the frontend, read the plain text body for the controller messages and the JSON body for validation errors.
+Unexpected controller exceptions are logged by a shared exception filter and return `500` with the plain text message `Unable to process the request.` Exception details stay in the application logs. In the frontend, read the plain text body for the controller messages and the JSON body for validation errors.
 
 #### Checking the API
 
-The repository includes a Python script that sends real HTTP requests. It uses only the Python 3 standard library.
-
-The latest local run passed 86 checks against PostgreSQL, including the error responses when the database was unavailable. The [test results](docs/api-test-results.md) describe what was checked and the validation fix found during the run.
-
-Use a separate, empty PostgreSQL database for these tests. In a separate terminal, set its URL, apply the migrations and start the API:
-
-```bash
-export ConnectionStrings__DefaultConnection='postgresql://USER:PASSWORD@HOST:5432/eshop_api_test'
-dotnet ef database update -- --environment Development
-dotnet run --launch-profile http
-```
-
-Then run the checks from another terminal:
-
-```bash
-python3 scripts/smoke_test.py --base-url http://localhost:5052
-```
-
-The script checks product and order endpoints, validation errors, missing records, order totals, saved prices and stock changes. It also checks that rejected orders leave stock unchanged. It refuses to create data if either collection is already populated and removes its own records when it finishes.
-
-To check the error responses when the database is unavailable, start another API instance with an unreachable local database address:
-
-```bash
-ConnectionStrings__DefaultConnection='postgresql://test:test@127.0.0.1:1/eshop_api_test' \
-  dotnet run --no-launch-profile -- --urls http://localhost:5053
-```
-
-Run the error checks against that instance:
-
-```bash
-python3 scripts/smoke_test.py --base-url http://localhost:5053 --database-unavailable
-```
+Use Scalar at `http://localhost:5052/scalar/v1` or the requests in `EshopAPI.http` to explore the API. Replace the sample IDs with existing records. Product creation, updates and order creation write to the configured database.
 
 #### Current limits / future improvements
 

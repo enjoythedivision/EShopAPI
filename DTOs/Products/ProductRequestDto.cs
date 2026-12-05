@@ -1,9 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using EshopAPI.Models;
 
 namespace EshopAPI.DTOs
 {
-    public class UpdateProductDto
+    public class ProductRequestDto
     {
         [Required]
         [MaxLength(150)]
