@@ -108,7 +108,7 @@ A missing product or order returns `404` with a short message such as `Product n
 
 DTO validation also returns `400`, with a JSON body containing an `errors` object. These checks cover required fields, email and image URL formats, product field lengths, price limits, non-negative stock and positive order quantities. An order must contain at least one item.
 
-Unexpected exceptions are logged in each controller action and return `500` with a simple English message. Exception details stay in the application logs. In the frontend, read the plain text body for the controller messages and the JSON body for validation errors.
+Unexpected exceptions propagate to ASP.NET Core without a custom exception handler. Responses to these failures do not have a guaranteed application-defined body. In the frontend, handle unexpected `500` responses with a generic error message; read the plain text body for explicit controller errors and the JSON body for validation errors.
 
 #### Checking the API
 
