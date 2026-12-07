@@ -51,6 +51,27 @@ dotnet run --launch-profile http
 
 The API runs at `http://localhost:5052`. Open `http://localhost:5052/scalar/v1` to try the endpoints. Scalar and the OpenAPI document are available in the Development environment.
 
+#### Demo admin account
+
+The shared demo database contains an admin account for portfolio reviews and interviews:
+
+| Field | Value |
+| --- | --- |
+| Email | `admin@eshop.demo` |
+| Password | `DemoAdmin2026!` |
+| Role | `Admin` |
+
+Log in with `POST /api/auth/login?useCookies=false`:
+
+```json
+{
+  "email": "admin@eshop.demo",
+  "password": "DemoAdmin2026!"
+}
+```
+
+Send the returned `accessToken` as `Authorization: Bearer <accessToken>` when creating, updating or deleting products. The account is stored in the shared demo database; applying migrations to a separate empty database does not create it automatically. These are intentionally public demo credentials for demo data only.
+
 #### Endpoints
 
 | Method | Route | What it does |
@@ -147,7 +168,7 @@ python3 scripts/smoke_test.py --base-url http://localhost:5053 --database-unavai
 
 #### Current limits / future improvements
 
-Authentication and authorization have not been added yet. Product changes and access to customer orders are currently unrestricted, so this version should only be used with demo data.
+ASP.NET Core Identity provides registration and login. Creating, updating and deleting products requires the `Admin` role. Order endpoints do not yet enforce authentication or per-user ownership, and registration does not yet assign the `Customer` role. This version uses demo data only.
 
 Stock checks do not yet protect against simultaneous orders buying the same last item. Product deletion also needs attention: the current migrations use cascade delete for order items linked to a product, which can affect order history. Deleting an order does not restore stock.
 
