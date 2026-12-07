@@ -38,6 +38,25 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    var roleManager = scope.ServiceProvider
+        .GetRequiredService<RoleManager<IdentityRole>>();
+
+    foreach (var roleName in new[] { "Admin", "Customer" })
+    {
+        if (await roleManager.RoleExistsAsync(roleName))
+            continue;
+
+        var result = await roleManager.CreateAsync(
+            new IdentityRole(roleName));
+
+        if (!result.Succeeded)
+            throw new InvalidOperationException(
+                $"Could not create role: {roleName}");
+    }
+}
+
 app.UseHttpsRedirection();
 app.UseCors("LocalFrontend");
 
