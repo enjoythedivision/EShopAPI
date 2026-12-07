@@ -3,6 +3,7 @@ using EshopAPI.Models;
 using EshopAPI.DTOs;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 
 namespace EshopAPI.Controllers
 {
@@ -39,6 +40,7 @@ namespace EshopAPI.Controllers
             return Ok(products);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> CreateProduct(ProductRequestDto productDto)
         {
@@ -58,6 +60,7 @@ namespace EshopAPI.Controllers
             return CreatedAtAction(nameof(GetProductById), new { id = product.Id }, product);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateProduct(int id, ProductRequestDto productDto)
         {
@@ -76,6 +79,7 @@ namespace EshopAPI.Controllers
             return Ok(productToEdit);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteProduct(int id)
         {
