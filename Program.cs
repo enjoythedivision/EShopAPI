@@ -38,7 +38,13 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+app.UseHttpsRedirection();
 app.UseCors("LocalFrontend");
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapGroup("/api/auth").MapIdentityApi<IdentityUser>();
 app.MapControllers();
 
 if (app.Environment.IsDevelopment())
@@ -46,5 +52,5 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
-app.UseHttpsRedirection();
+
 app.Run();
