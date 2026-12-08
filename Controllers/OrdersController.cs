@@ -20,10 +20,17 @@ namespace EshopAPI.Controllers
             _context = context;
         }
 
+        [Authorize]
         [HttpGet]
         public async Task<IActionResult> GetOrders()
         {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+            
+            var isAdmin = User.IsInRole("Admin");
+
             var orders = await _context.Orders
+                .Where(o => isAdmin || o.UserId == userId)
                 .Include(o => o.OrderItems)
                 .ToListAsync();
 
@@ -32,18 +39,23 @@ namespace EshopAPI.Controllers
             return Ok(ordersResponse);
         }
 
+        [Authorize]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetOrderById(int id)
         {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            var isAdmin = User.IsInRole("Admin");
+
             var order = await _context.Orders
+                .Where(o => isAdmin || o.UserId == userId)
                 .Include(o => o.OrderItems)
                 .FirstOrDefaultAsync(o => o.Id == id);
 
             if (order is null) return NotFound("Order not found.");
 
-            var orderResponse = order.ToResponseDto();
-
-            return Ok(orderResponse);
+            return Ok(order.ToResponseDto());
         }
 
         [HttpPost]
