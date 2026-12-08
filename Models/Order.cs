@@ -1,4 +1,5 @@
-﻿namespace EshopAPI.Models
+﻿using Microsoft.AspNetCore.Identity;
+namespace EshopAPI.Models
 {
     public class Order
     {
@@ -10,5 +11,6 @@
         public string Email { get; set; } = string.Empty;
         public string ShippingAddress { get; set; } = string.Empty;
         public string? UserId { get; set; }
+        public IdentityUser? User { get; set; }
     }
 }

@@ -4,6 +4,8 @@ using EshopAPI.Models;
 using EshopAPI.Mappers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 
 namespace EshopAPI.Controllers
 {
@@ -51,7 +53,8 @@ namespace EshopAPI.Controllers
             {
                 CustomerName = orderDto.CustomerName,
                 Email = orderDto.Email,
-                ShippingAddress = orderDto.ShippingAddress
+                ShippingAddress = orderDto.ShippingAddress,
+                UserId = User.FindFirstValue(ClaimTypes.NameIdentifier),
             };
 
             foreach (var orderItem in orderDto.Items)
@@ -82,6 +85,7 @@ namespace EshopAPI.Controllers
             return CreatedAtAction(nameof(GetOrderById), new { id = order.Id }, order.ToResponseDto());
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteOrder(int id)
         {
