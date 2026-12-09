@@ -1,11 +1,9 @@
-using EshopAPI.Data;
 using EshopAPI.DTOs;
-using EshopAPI.Models;
 using EshopAPI.Mappers;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using System.Security.Claims;
+using EshopAPI.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace EshopAPI.Controllers
 {
@@ -13,11 +11,11 @@ namespace EshopAPI.Controllers
     [ApiController]
     public class OrdersController : ControllerBase
     {
-        private readonly AppDbContext _context;
+        private readonly OrderService _orderService;
 
-        public OrdersController(AppDbContext context)
+        public OrdersController(OrderService orderService)
         {
-            _context = context;
+            _orderService = orderService;
         }
 
         [Authorize]
@@ -26,13 +24,10 @@ namespace EshopAPI.Controllers
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userId)) return Unauthorized();
-            
+
             var isAdmin = User.IsInRole("Admin");
 
-            var orders = await _context.Orders
-                .Where(o => isAdmin || o.UserId == userId)
-                .Include(o => o.OrderItems)
-                .ToListAsync();
+            var orders = await _orderService.GetOrdersAsync(userId, isAdmin);
 
             var ordersResponse = orders.Select(order => order.ToResponseDto()).ToList();
 
@@ -48,10 +43,7 @@ namespace EshopAPI.Controllers
 
             var isAdmin = User.IsInRole("Admin");
 
-            var order = await _context.Orders
-                .Where(o => isAdmin || o.UserId == userId)
-                .Include(o => o.OrderItems)
-                .FirstOrDefaultAsync(o => o.Id == id);
+            var order = await _orderService.GetOrderByIdAsync(id, userId, isAdmin);
 
             if (order is null) return NotFound("Order not found.");
 
@@ -61,51 +53,30 @@ namespace EshopAPI.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateOrder(CreateOrderDto orderDto)
         {
-            var order = new Order
-            {
-                CustomerName = orderDto.CustomerName,
-                Email = orderDto.Email,
-                ShippingAddress = orderDto.ShippingAddress,
-                UserId = User.FindFirstValue(ClaimTypes.NameIdentifier),
-            };
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var result = await _orderService.CreateOrderAsync(orderDto, userId);
 
-            foreach (var orderItem in orderDto.Items)
-            {
-                var product = await _context.Products.FindAsync(orderItem.ProductId);
-                if (product is null) return NotFound($"Product with ID {orderItem.ProductId} not found.");
+            if (result.ProductNotFound)
+                return NotFound(result.Error);
 
-                if (orderItem.Quantity > product.Stock)
-                {
-                    return BadRequest($"Not enough stock for {product.Title}.");
-                }
+            if (result.Error is not null)
+                return BadRequest(result.Error);
 
-                order.OrderItems.Add(new OrderItem
-                {
-                    ProductId = product.Id,
-                    Quantity = orderItem.Quantity,
-                    UnitPrice = product.Price
-                });
+            var order = result.Order!;
 
-                product.Stock -= orderItem.Quantity;
-            }
-
-            order.TotalAmount = order.OrderItems.Sum(item => item.Quantity * item.UnitPrice);
-
-            _context.Orders.Add(order);
-            await _context.SaveChangesAsync();
-
-            return CreatedAtAction(nameof(GetOrderById), new { id = order.Id }, order.ToResponseDto());
+            return CreatedAtAction(
+                nameof(GetOrderById),
+                new { id = order.Id },
+                order.ToResponseDto());
         }
 
         [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteOrder(int id)
         {
-            var orderToDelete = await _context.Orders.FindAsync(id);
-            if (orderToDelete is null) return NotFound("Order not found.");
+            var deleted = await _orderService.DeleteOrderAsync(id);
+            if (!deleted) return NotFound("Order not found.");
 
-            _context.Orders.Remove(orderToDelete);
-            await _context.SaveChangesAsync();
             return NoContent();
         }
     }

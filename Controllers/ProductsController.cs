@@ -1,9 +1,9 @@
 using EshopAPI.Data;
-using EshopAPI.Models;
 using EshopAPI.DTOs;
+using EshopAPI.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Authorization;
 
 namespace EshopAPI.Controllers
 {
@@ -36,7 +36,9 @@ namespace EshopAPI.Controllers
         [HttpGet("category/{category}")]
         public async Task<IActionResult> GetProductByCategory(Product.Category category)
         {
-            var products = await _context.Products.Where(p => p.ProductCategory == category).ToListAsync();
+            var products = await _context.Products
+                .Where(p => p.ProductCategory == category)
+                .ToListAsync();
             return Ok(products);
         }
 
@@ -70,7 +72,6 @@ namespace EshopAPI.Controllers
 
             productToEdit.Title = productDto.Title;
             productToEdit.ImageUrl = productDto.ImageUrl;
-            productToEdit.Stock = productDto.Stock;
             productToEdit.Artist = productDto.Artist;
             productToEdit.Description = productDto.Description;
             productToEdit.Price = productDto.Price;
@@ -89,6 +90,26 @@ namespace EshopAPI.Controllers
 
             _context.Products.Remove(productToDelete);
             await _context.SaveChangesAsync();
+            return NoContent();
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpPost("{id}/restock")]
+        public async Task<IActionResult> RestockProduct(
+            int id, [FromQuery] int quantity)
+        {
+            if (quantity <= 0)
+                return BadRequest("Quantity must be greater than zero.");
+
+            var updatedRows = await _context.Products
+                .Where(p => p.Id == id)
+                .ExecuteUpdateAsync(update => update.SetProperty(
+                    p => p.Stock,
+                    p => p.Stock + quantity));
+
+            if (updatedRows == 0)
+                return NotFound("Product not found.");
+
             return NoContent();
         }
     }

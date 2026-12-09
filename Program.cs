@@ -1,4 +1,5 @@
 using EshopAPI.Data;
+using EshopAPI.Services;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using System.Text.Json.Serialization;
@@ -14,6 +15,8 @@ var connectionString = builder.Configuration
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
+
+builder.Services.AddScoped<OrderService>();
 
 builder.Services
     .AddIdentityApiEndpoints<IdentityUser>()
