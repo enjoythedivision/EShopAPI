@@ -51,7 +51,10 @@ public class OrderService
 
             if (product is null)
             {
-                return (null, $"Product with ID {orderItem.ProductId} not found.", true);
+                return (
+                    Order: null,
+                    Error: $"Product with ID {orderItem.ProductId} not found.",
+                    ProductNotFound: true);
             }
 
             var updatedRows = await _context.Products
@@ -63,7 +66,10 @@ public class OrderService
 
             if (updatedRows == 0)
             {
-                return (null, $"Not enough stock for {product.Title}.", false);
+                return (
+                    Order: null,
+                    Error: $"Not enough stock for {product.Title}.",
+                    ProductNotFound: false);
             }
 
             order.OrderItems.Add(new OrderItem
@@ -82,7 +88,7 @@ public class OrderService
 
         await transaction.CommitAsync();
 
-        return (order, null, false);
+        return (Order: order, Error: null, ProductNotFound: false);
     }
 
     public async Task<bool> DeleteOrderAsync(int id)

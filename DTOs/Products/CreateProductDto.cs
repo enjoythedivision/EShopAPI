@@ -3,7 +3,7 @@ using EshopAPI.Models;
 
 namespace EshopAPI.DTOs
 {
-    public class ProductRequestDto
+    public class CreateProductDto
     {
         [Required]
         [MaxLength(150)]

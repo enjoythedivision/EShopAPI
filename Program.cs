@@ -46,17 +46,14 @@ using (var scope = app.Services.CreateScope())
     var roleManager = scope.ServiceProvider
         .GetRequiredService<RoleManager<IdentityRole>>();
 
-    foreach (var roleName in new[] { "Admin" })
+    if (!await roleManager.RoleExistsAsync("Admin"))
     {
-        if (await roleManager.RoleExistsAsync(roleName))
-            continue;
-
         var result = await roleManager.CreateAsync(
-            new IdentityRole(roleName));
+            new IdentityRole("Admin"));
 
         if (!result.Succeeded)
             throw new InvalidOperationException(
-                $"Could not create role: {roleName}");
+                "Could not create role: Admin");
     }
 }
 

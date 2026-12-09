@@ -44,7 +44,7 @@ namespace EshopAPI.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPost]
-        public async Task<IActionResult> CreateProduct(ProductRequestDto productDto)
+        public async Task<IActionResult> CreateProduct(CreateProductDto productDto)
         {
             var product = new Product
             {
