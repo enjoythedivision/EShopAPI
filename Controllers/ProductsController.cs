@@ -64,7 +64,7 @@ namespace EshopAPI.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateProduct(int id, ProductRequestDto productDto)
+        public async Task<IActionResult> UpdateProduct(int id, UpdateProductDto productDto)
         {
             var productToEdit = await _context.Products.FindAsync(id);
 
