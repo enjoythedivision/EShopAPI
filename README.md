@@ -1,95 +1,133 @@
-### EshopAPI
+# EShopAPI
 
-A REST API for a music shop, built with ASP.NET Core and PostgreSQL. It manages a product catalogue and customer orders, including stock checks and order totals.
+An ASP.NET Core REST API for a vinyl record shop, built as a full-stack portfolio project with [EShopClient](https://github.com/enjoythedivision/EShopClient).
 
-This is a portfolio project. It covers the backend of the shop, from saving products to placing an order and returning useful error messages to the frontend.
+The API handles the catalogue, guest and account orders, Identity authentication and admin operations. It calculates order totals from database prices and updates stock within a database transaction.
 
-#### What it does
+## Stack
 
-Products have a title, artist, description, price, stock quantity, image URL and category.
+C# / .NET 10, ASP.NET Core controllers, ASP.NET Core Identity, Entity Framework Core, Npgsql/PostgreSQL, OpenAPI and Scalar.
 
-Customers can place an order with their name, email, shipping address and a list of products. The API checks that each product exists and that enough stock is available. It uses prices from the database to calculate the total, then saves the order and reduces the stock. Each order item keeps the price from the time of purchase.
+## Features
 
-#### Built with
+- Public product catalogue and category browsing.
+- Identity registration and login, plus `/api/auth/me` for the current email and admin flag.
+- Guest checkout and orders linked to authenticated users.
+- Customers can read only their own orders; admins can read all orders, including guest orders.
+- Admin-only product creation, editing, deletion and restocking, and order deletion.
+- Server-side price calculation, DTO validation and stock checks.
+- Order item snapshots retain title, artist and unit price even if a product changes or is deleted.
 
-- C# and .NET 10
-- ASP.NET Core controllers
-- Entity Framework Core
-- PostgreSQL
-- OpenAPI and Scalar for exploring the endpoints
+There is no payment integration in this version. Creating an order does not charge a card.
 
-#### Running it locally
+## Run locally
 
-From the project directory, restore the packages:
+Requirements: .NET 10 SDK and a PostgreSQL database you can create tables in.
 
-```bash
+```sh
 dotnet restore
 ```
 
-Store your database URL in user secrets:
+Configure the connection using user secrets from the API directory:
 
-```bash
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=HOST;Port=5432;Database=DATABASE;Username=USER;Password=PASSWORD;SSL Mode=Require"
+```sh
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=eshop;Username=YOUR_USER;Password=YOUR_PASSWORD"
 ```
 
-Replace the placeholders with your own connection details. The application expects an Npgsql connection string starting with `Host=`. Use the actual username and password without URL encoding. Values containing semicolons must be quoted according to Npgsql connection string rules.
+Use an Npgsql connection string (`Host=...;...`), not a `postgresql://` URL. For a hosted database, include the TLS options required by your provider. Keep real credentials out of tracked files.
 
-For deployment, use an environment variable named `ConnectionStrings__DefaultConnection` with the same connection string format. Replace any existing `postgresql://` URL with the Npgsql format before deploying this version. Keep real credentials out of the repository.
+Install the matching EF CLI if needed:
 
-Install the EF Core command-line tool if you do not already have a compatible version:
-
-```bash
+```sh
 dotnet tool install --global dotnet-ef --version "10.*"
 ```
 
-Apply the migrations and start the API:
+Apply migrations and start the API:
 
-```bash
+```sh
 dotnet ef database update -- --environment Development
 dotnet run --launch-profile http
 ```
 
-The API runs at `http://localhost:5052`. Open `http://localhost:5052/scalar/v1` to try the endpoints. Scalar and the OpenAPI document are available in the Development environment.
+- API: [http://localhost:5052/api/products](http://localhost:5052/api/products)
+- Scalar: [http://localhost:5052/scalar/v1](http://localhost:5052/scalar/v1)
+- OpenAPI: [http://localhost:5052/openapi/v1.json](http://localhost:5052/openapi/v1.json)
 
-#### Demo admin account
+The HTTP profile is intended for local development. The optional HTTPS profile uses the ASP.NET Core development certificate. Scalar and OpenAPI are exposed only in Development. The local frontend origin is `http://localhost:5173`.
 
-The shared demo database contains an admin account for portfolio reviews and interviews:
+For deployment, set `ConnectionStrings__DefaultConnection` as an environment variable, apply migrations to the target database and configure CORS for the frontend origin.
 
-| Field | Value |
-| --- | --- |
-| Email | `admin@eshop.demo` |
-| Password | `DemoAdmin2026!` |
-| Role | `Admin` |
+## Accounts and admin access
 
-Log in with `POST /api/auth/login?useCookies=false`:
+Register and log in using the built-in Identity endpoints:
 
-```json
-{
-  "email": "admin@eshop.demo",
-  "password": "DemoAdmin2026!"
-}
+```http
+POST /api/auth/register
+Content-Type: application/json
+
+{"email":"you@example.com","password":"YourChosenPassword1!"}
 ```
 
-Send the returned `accessToken` as `Authorization: Bearer <accessToken>` when creating, updating or deleting products. The account is stored in the shared demo database; applying migrations to a separate empty database does not create it automatically. These are intentionally public demo credentials for demo data only.
+```http
+POST /api/auth/login?useCookies=false
+Content-Type: application/json
 
-#### Endpoints
+{"email":"you@example.com","password":"YourChosenPassword1!"}
+```
 
-| Method | Route | What it does |
-| --- | --- | --- |
-| GET | `/api/products` | Lists all products |
-| GET | `/api/products/{id}` | Returns one product |
-| GET | `/api/products/category/{category}` | Lists products in a category |
-| POST | `/api/products` | Creates a product |
-| PUT | `/api/products/{id}` | Updates a product |
-| DELETE | `/api/products/{id}` | Deletes a product |
-| GET | `/api/orders` | Lists orders with their items |
-| GET | `/api/orders/{id}` | Returns one order with its items |
-| POST | `/api/orders` | Creates an order and reduces stock |
-| DELETE | `/api/orders/{id}` | Deletes an order |
+Registration creates an account; login returns an `accessToken`. Send it on authenticated requests:
 
-`PUT` expects the full set of editable product fields.
+```http
+Authorization: Bearer <accessToken>
+```
 
-For example, a product request looks like this:
+The token is an ASP.NET Core Identity bearer token, not a JWT. `GET /api/auth/me` returns `email` and `isAdmin`. Normal accounts do not need a Customer role to place or view their orders.
+
+Startup creates the `Admin` role if missing. It does not create an admin user or seed products on a new database. To give an account you own admin access on your development database, register it, start the API once to create the role, then run the following in your database tool, replacing the email:
+
+```sql
+INSERT INTO "AspNetUserRoles" ("UserId", "RoleId")
+SELECT u."Id", r."Id"
+FROM "AspNetUsers" AS u
+CROSS JOIN "AspNetRoles" AS r
+WHERE u."Email" = 'you@example.com' AND r."Name" = 'Admin'
+ON CONFLICT DO NOTHING;
+```
+
+Log in again after assigning the role so the new token contains it. This SQL is a local setup step, not a public role-management endpoint.
+
+### Shared demo account
+
+The shared demo database has intentionally public portfolio credentials:
+
+| Email | Password |
+| --- | --- |
+| `admin@eshop.demo` | `DemoAdmin2026!` |
+
+This account is not created by migrations on a new database. Use it only with disposable demo data; it can edit and delete catalogue entries and orders. Never put real customer information in the shared demo.
+
+## Application endpoints
+
+| Method | Route | Access | Behavior |
+| --- | --- | --- | --- |
+| GET | `/api/products` | Public | List products |
+| GET | `/api/products/{id}` | Public | Product details |
+| GET | `/api/products/category/{category}` | Public | Filter by category |
+| POST | `/api/products` | Admin | Create product with initial stock |
+| PUT | `/api/products/{id}` | Admin | Replace editable details; preserve stock |
+| DELETE | `/api/products/{id}` | Admin | Delete product; preserve order snapshots |
+| POST | `/api/products/{id}/restock?quantity=3` | Admin | Add a positive stock quantity |
+| GET | `/api/orders` | Signed in | Own orders, or all orders for Admin |
+| GET | `/api/orders/{id}` | Signed in | Own order, or any order for Admin |
+| POST | `/api/orders` | Public | Create guest or authenticated order |
+| DELETE | `/api/orders/{id}` | Admin | Permanently delete order; no stock restoration |
+| GET | `/api/auth/me` | Signed in | Current email and admin flag |
+
+Identity also maps its built-in registration, login, refresh and account-management endpoints. See the generated OpenAPI document for their request shapes.
+
+Categories are `Rock`, `Metal`, `Jazz`, `HipHop` and `Electronic`.
+
+### Product request
 
 ```json
 {
@@ -103,73 +141,68 @@ For example, a product request looks like this:
 }
 ```
 
-An order request looks like this. Use an existing product ID:
+`stock` is accepted on creation only. Omit it from `PUT` requests and use the restock endpoint to increase existing stock. The image URL must pass URL validation; an empty string is rejected.
+
+### Order request
 
 ```json
 {
   "customerName": "Alex Smith",
   "email": "alex@example.com",
   "shippingAddress": "12 Example Street, Athens",
-  "items": [
-    {
-      "productId": 1,
-      "quantity": 2
-    }
-  ]
+  "items": [{ "productId": 1, "quantity": 2 }]
 }
 ```
 
-The client does not need to send prices or a total. The API calculates them.
+Use existing product IDs. Do not send prices, totals or a user ID. The API reads prices from the database and derives ownership from the authenticated identity. Requests without a token create guest orders. Guest orders are not automatically attached to accounts with the same email.
 
-#### Responses and errors
+Responses contain the order ID, customer details, date, total and item snapshots with `productTitle`, `productArtist`, `quantity` and `unitPrice`.
 
-Successful reads and product updates return `200`. Creating a product or an order returns `201` with the saved data and a `Location` header. Successful deletions return `204` with no body. A list with no results returns `200` and `[]`.
+## Stock and transactions
 
-A missing product or order returns `404` with a short message such as `Product not found.`. An order without enough stock returns `400` with a message explaining which product is unavailable.
+`OrderService` starts a transaction and decreases each product's stock with a conditional database update: the update succeeds only if enough stock remains. If a later item is unavailable, the transaction is disposed without committing, rolling back earlier decreases. Saving the order and reducing stock commit together.
 
-DTO validation also returns `400`, with a JSON body containing an `errors` object. These checks cover required fields, email and image URL formats, product field lengths, price limits, non-negative stock and positive order quantities. An order must contain at least one item.
+This prevents overselling the same stock through concurrent order requests. Multi-product orders are currently processed in request order; overlapping requests with different item orders can deadlock. A consistent product ordering and handling transient database failures remain improvements.
 
-Unexpected exceptions propagate to ASP.NET Core without a custom exception handler. Responses to these failures do not have a guaranteed application-defined body. In the frontend, handle unexpected `500` responses with a generic error message; read the plain text body for explicit controller errors and the JSON body for validation errors.
+## Responses
 
-#### Checking the API
+- `200`: reads and product updates; empty lists are `[]`.
+- `201`: product or order created, with response data and a `Location` header.
+- `204`: successful deletion or restocking.
+- `400`: DTO/Identity validation errors or insufficient stock.
+- `401`: authentication required or invalid login.
+- `403`: authenticated user lacks the required role.
+- `404`: missing resource or an order not visible to the caller.
 
-The repository includes a Python script that sends real HTTP requests. It uses only the Python 3 standard library.
+Validation errors use a JSON `errors` object. Explicit business errors such as insufficient stock use text. Unexpected exceptions have no custom application-wide response format.
 
-The latest local run passed 86 checks against PostgreSQL, including the error responses when the database was unavailable. The [test results](docs/api-test-results.md) describe what was checked and the validation fix found during the run.
+## Structure
 
-Use a separate, empty PostgreSQL database for these tests. In a separate terminal, set its URL, apply the migrations and start the API:
-
-```bash
-export ConnectionStrings__DefaultConnection='Host=HOST;Port=5432;Database=eshop_api_test;Username=USER;Password=PASSWORD;SSL Mode=Require'
-dotnet ef database update -- --environment Development
-dotnet run --launch-profile http
+```text
+Controllers/   HTTP routes and authorization
+Services/      Order creation, stock updates and order queries
+DTOs/          Request validation and response contracts
+Models/        Database entities and order snapshots
+Mappers/       Entity-to-response mapping
+Data/          Identity-aware EF Core DbContext
+Migrations/    Database schema history
 ```
 
-Then run the checks from another terminal:
+## Verification
 
-```bash
-python3 scripts/smoke_test.py --base-url http://localhost:5052
+```sh
+dotnet build
+dotnet list package --vulnerable --include-transitive
 ```
 
-The script checks product and order endpoints, validation errors, missing records, order totals, saved prices and stock changes. It also checks that rejected orders leave stock unchanged. It refuses to create data if either collection is already populated and removes its own records when it finishes.
+There is no committed automated test suite or smoke-test script in this repository. Historical local checks are not a substitute for reproducible repository tests.
 
-To check the error responses when the database is unavailable, start another API instance with an unreachable local database address:
+## Known limitations
 
-```bash
-ConnectionStrings__DefaultConnection='Host=127.0.0.1;Port=1;Database=eshop_api_test;Username=test;Password=test;SSL Mode=Require' \
-  dotnet run --no-launch-profile -- --urls http://localhost:5053
-```
-
-Run the error checks against that instance:
-
-```bash
-python3 scripts/smoke_test.py --base-url http://localhost:5053 --database-unavailable
-```
-
-#### Current limits / future improvements
-
-ASP.NET Core Identity provides registration and login. Creating, updating and deleting products requires the `Admin` role. Order endpoints do not yet enforce authentication or per-user ownership, and registration does not yet assign the `Customer` role. This version uses demo data only.
-
-Stock checks do not yet protect against simultaneous orders buying the same last item. Product deletion also needs attention: the current migrations use cascade delete for order items linked to a product, which can affect order history. Deleting an order does not restore stock.
-
-Payments, delivery tracking and a customer account system are outside the current scope.
+- No payments, delivery tracking, cancellation or refunds. Order deletion is administrative removal, not cancellation.
+- An expired/invalid bearer token on anonymous checkout can currently fall back to guest checkout. A supplied but rejected token should instead be explicitly rejected before creating the order.
+- Stock replenishment validates positive quantities but does not yet guard against integer overflow when adding very large values.
+- No request idempotency protection: repeating an order request can create another order.
+- No pagination for catalogue/order lists, automatic demo-data reset or public admin-role management.
+- Startup needs database access to check/create the Admin role; migrations must already be applied.
+- Public demo accounts are for disposable data only. This is a portfolio application, not a production shop.
