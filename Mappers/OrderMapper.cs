@@ -17,7 +17,8 @@ public static class OrderMapper
             TotalAmount = order.TotalAmount,
             Items = order.OrderItems.Select(item => new OrderItemResponseDto
             {
-                ProductId = item.ProductId,
+                ProductTitle = item.ProductTitle,
+                ProductArtist = item.ProductArtist,
                 Quantity = item.Quantity,
                 UnitPrice = item.UnitPrice
             }).ToList()

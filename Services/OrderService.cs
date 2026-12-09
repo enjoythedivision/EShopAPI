@@ -68,7 +68,8 @@ public class OrderService
 
             order.OrderItems.Add(new OrderItem
             {
-                ProductId = product.Id,
+                ProductTitle = product.Title,
+                ProductArtist = product.Artist,
                 Quantity = orderItem.Quantity,
                 UnitPrice = product.Price
             });

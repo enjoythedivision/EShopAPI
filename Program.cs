@@ -46,7 +46,7 @@ using (var scope = app.Services.CreateScope())
     var roleManager = scope.ServiceProvider
         .GetRequiredService<RoleManager<IdentityRole>>();
 
-    foreach (var roleName in new[] { "Admin", "Customer" })
+    foreach (var roleName in new[] { "Admin" })
     {
         if (await roleManager.RoleExistsAsync(roleName))
             continue;
